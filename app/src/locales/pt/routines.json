@@ -5,5 +5,12 @@
     "emptyDescription": "As rotinas disparam no horário programado e só te chamam quando algo realmente precisa de atenção.",
     "newRoutine": "Nova rotina",
     "descriptionShort": "Tarefas recorrentes que rodam no horário e só te avisam quando algo precisa da sua atenção."
+  },
+  "editor": {
+    "integrationsTitle": "Integrações necessárias",
+    "integrationsPlaceholder": "Nenhuma integração selecionada. Esta rotina será executada apenas com ferramentas básicas.",
+    "addIntegration": "Adicionar integração",
+    "searchPlaceholder": "Pesquisar integrações...",
+    "noIntegrationsFound": "Nenhuma integração encontrada"
   }
 }

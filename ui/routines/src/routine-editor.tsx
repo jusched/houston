@@ -6,7 +6,7 @@
  * The composer hero is the only "boxed" element — it's the substance of the
  * routine — everything else is plain settings rows.
  */
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import {
   cn,
   Button,
@@ -16,6 +16,15 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  Command,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
 } from "@houston-ai/core"
 import {
   ArrowLeft,
@@ -26,6 +35,10 @@ import {
   Globe,
   CalendarClock,
   MoreHorizontal,
+  Check,
+  Plus,
+  X,
+  Plug,
 } from "lucide-react"
 import type { Routine, RoutineRun } from "./types"
 import { ScheduleBuilder } from "./schedule-builder"
@@ -72,6 +85,16 @@ export interface RoutineEditorProps {
   accountTimezone: string
   /** Disable Save when the form hasn't actually been touched. */
   hasChanges?: boolean
+  /** Available Composio integrations to select from. */
+  availableIntegrations?: Array<{ toolkit: string; name: string; logoUrl?: string }>
+  /** UI string localizations. */
+  labels?: {
+    integrationsTitle?: string
+    integrationsPlaceholder?: string
+    addIntegration?: string
+    searchPlaceholder?: string
+    noIntegrationsFound?: string
+  }
 }
 
 const COMMON_TIMEZONES = [
@@ -144,6 +167,47 @@ const baseFieldClass = cn(
   "focus:outline-none focus:shadow-sm",
 )
 
+function fallbackLogo(toolkit: string): string {
+  return `https://www.google.com/s2/favicons?domain=${toolkit}.com&sz=128`
+}
+
+function IntegrationLogo({
+  name,
+  logoUrl,
+  className = "size-4",
+}: {
+  name: string
+  logoUrl?: string
+  className?: string
+}) {
+  const [broken, setBroken] = useState(false)
+  const resolvedUrl = logoUrl || fallbackLogo(name.toLowerCase())
+
+  if (broken) {
+    return (
+      <span
+        className={cn(
+          className,
+          "rounded-[4px] bg-accent flex items-center justify-center text-[9px] font-semibold text-muted-foreground shrink-0 select-none",
+        )}
+        title={name}
+      >
+        {name.charAt(0).toUpperCase()}
+      </span>
+    )
+  }
+
+  return (
+    <img
+      src={resolvedUrl}
+      alt={name}
+      title={name}
+      className={cn(className, "rounded-[4px] object-contain shrink-0 bg-background")}
+      onError={() => setBroken(true)}
+    />
+  )
+}
+
 // ----- Main -----
 
 export function RoutineEditor({
@@ -161,7 +225,10 @@ export function RoutineEditor({
   onViewActivity,
   accountTimezone,
   hasChanges,
+  availableIntegrations = [],
+  labels,
 }: RoutineEditorProps) {
+  const [open, setOpen] = useState(false)
   const runningRun = runs.find((r) => r.status === "running")
   const isEdit = !!routine
   const canSubmit =
@@ -386,6 +453,94 @@ export function RoutineEditor({
                     </p>
                   </>
                 )}
+              </div>
+            </div>
+          </SectionCard>
+
+          <SectionCard title={labels?.integrationsTitle || "Required integrations"}>
+            <div className="space-y-3.5">
+              <div className="flex flex-wrap gap-2 items-center min-h-[36px] p-1.5 rounded-lg bg-background border border-black/[0.04]">
+                {value.integrations.length === 0 ? (
+                  <span className="text-xs text-muted-foreground/60 px-2 py-1 flex items-center gap-1.5 select-none">
+                    <Plug className="size-3.5" />
+                    {labels?.integrationsPlaceholder || "No integrations selected. This routine will run with baseline tools only."}
+                  </span>
+                ) : (
+                  value.integrations.map((slug) => {
+                    const match = availableIntegrations.find((a) => a.toolkit === slug)
+                    const dispName = match?.name || slug
+                    return (
+                      <span
+                        key={slug}
+                        className="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-md bg-secondary text-xs text-foreground font-medium border border-border/20 transition-all duration-150 animate-in fade-in zoom-in-95"
+                      >
+                        <IntegrationLogo name={dispName} logoUrl={match?.logoUrl} className="size-3.5" />
+                        <span>{dispName}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onChange({
+                              integrations: value.integrations.filter((i) => i !== slug),
+                            })
+                          }}
+                          className="p-0.5 rounded-sm hover:bg-black/[0.06] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </span>
+                    )
+                  })
+                )}
+              </div>
+
+              <div className="flex justify-start">
+                <Popover open={open} onOpenChange={setOpen}>
+                  <PopoverTrigger asChild>
+                    <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs text-foreground cursor-pointer">
+                      <Plus className="size-3.5" />
+                      {labels?.addIntegration || "Add integration"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-[300px] p-0 overflow-hidden">
+                    <Command className="h-[280px]">
+                      <CommandInput placeholder={labels?.searchPlaceholder || "Search integrations..."} />
+                      <CommandList className="max-h-[240px]">
+                        <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">
+                          {labels?.noIntegrationsFound || "No integrations found"}
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {availableIntegrations.map((app) => {
+                            const isSelected = value.integrations.includes(app.toolkit)
+                            return (
+                              <CommandItem
+                                key={app.toolkit}
+                                value={app.name}
+                                onSelect={() => {
+                                  if (isSelected) {
+                                    onChange({
+                                      integrations: value.integrations.filter((i) => i !== app.toolkit),
+                                    })
+                                  } else {
+                                    onChange({
+                                      integrations: [...value.integrations, app.toolkit],
+                                    })
+                                  }
+                                }}
+                                className="flex items-center justify-between px-2.5 py-2 cursor-pointer text-xs"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <IntegrationLogo name={app.name} logoUrl={app.logoUrl} className="size-4" />
+                                  <span className="truncate text-foreground font-medium">{app.name}</span>
+                                </div>
+                                {isSelected && <Check className="size-3.5 text-foreground shrink-0" />}
+                              </CommandItem>
+                            )
+                          })}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
           </SectionCard>

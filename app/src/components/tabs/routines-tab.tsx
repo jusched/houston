@@ -10,6 +10,7 @@ import {
   useDeleteRoutine,
   useRunRoutineNow,
   useCancelRoutineRun,
+  useComposioApps,
 } from "../../hooks/queries";
 import { useTimezonePreference } from "../../hooks/use-timezone-preference";
 import type { TabProps } from "../../lib/types";
@@ -57,6 +58,16 @@ export default function RoutinesTab({ agent }: TabProps) {
   const createRoutine = useCreateRoutine(path);
   const updateRoutine = useUpdateRoutine(path);
   const deleteRoutine = useDeleteRoutine(path);
+  const { data: apiApps } = useComposioApps();
+
+  const availableIntegrations = useMemo(() => {
+    if (!apiApps) return [];
+    return apiApps.map((a) => ({
+      toolkit: a.toolkit,
+      name: a.name,
+      logoUrl: a.logo_url,
+    }));
+  }, [apiApps]);
   const runNow = useRunRoutineNow(path);
   const cancelRun = useCancelRoutineRun(path);
 
@@ -196,6 +207,14 @@ export default function RoutinesTab({ agent }: TabProps) {
         onDelete={editing ? () => handleDelete(editing.id) : undefined}
         accountTimezone={tz.timezone}
         hasChanges={!formMatchesRoutine(form, baseline)}
+        availableIntegrations={availableIntegrations}
+        labels={{
+          integrationsTitle: t("editor.integrationsTitle"),
+          integrationsPlaceholder: t("editor.integrationsPlaceholder"),
+          addIntegration: t("editor.addIntegration"),
+          searchPlaceholder: t("editor.searchPlaceholder"),
+          noIntegrationsFound: t("editor.noIntegrationsFound"),
+        }}
       />
     );
   }

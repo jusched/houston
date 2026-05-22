@@ -5,5 +5,12 @@
     "emptyDescription": "Routines fire on a schedule and only ping you when something actually needs attention.",
     "newRoutine": "New routine",
     "descriptionShort": "Recurring tasks that fire on schedule and only ping you when something needs attention."
+  },
+  "editor": {
+    "integrationsTitle": "Required integrations",
+    "integrationsPlaceholder": "No integrations selected. This routine will run with baseline tools only.",
+    "addIntegration": "Add integration",
+    "searchPlaceholder": "Search integrations...",
+    "noIntegrationsFound": "No integrations found"
   }
 }
